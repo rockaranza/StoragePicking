@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Control de Inventario</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <div id="app">
+    <!-- Barra inferior de navegación -->
+    <nav class="bottom-nav" role="navigation">
+      <a href="#tablero" class="nav-item active" data-section="tablero" aria-label="Tablero de PO">
+        <span class="nav-icon">📋</span>
+        <span class="nav-label">PO</span>
+      </a>
+      <a href="#ingreso" class="nav-item" data-section="ingreso" aria-label="Nuevo ingreso">
+        <span class="nav-icon">📥</span>
+        <span class="nav-label">Ingreso</span>
+      </a>
+      <a href="#picking" class="nav-item" data-section="picking" aria-label="Búsqueda y escaneo">
+        <span class="nav-icon">📷</span>
+        <span class="nav-label">Picking</span>
+      </a>
+    </nav>
+
+    <main class="main-content">
+      <!-- ========== SECCIÓN TABLERO (PO) ========== -->
+      <section id="tablero" class="section active">
+        <header class="section-header">
+          <h1>Órdenes de compra (PO)</h1>
+          <button type="button" class="btn btn-outline" id="btn-nueva-orden">+ Nueva PO</button>
+        </header>
+        <div class="ordenes-list" id="ordenes-list">
+          <!-- Se llena con JS -->
+        </div>
+        <div class="empty-state" id="tablero-empty">
+          <p>No hay PO. Crea una o registra un ingreso.</p>
+        </div>
+      </section>
+
+      <!-- Detalle de una orden (lista de compra) -->
+      <section id="orden-detalle" class="section">
+        <header class="section-header with-back">
+          <button type="button" class="btn-back" id="btn-back-tablero" aria-label="Volver">←</button>
+          <h1 id="orden-detalle-titulo">PO #0</h1>
+        </header>
+        <div class="lista-compra" id="lista-compra">
+          <!-- Items de la orden -->
+        </div>
+      </section>
+
+      <!-- ========== SECCIÓN INGRESO ========== -->
+      <section id="ingreso" class="section">
+        <header class="section-header">
+          <h1>Nuevo Ingreso</h1>
+        </header>
+        <form id="form-ingreso" class="form-ingreso">
+          <div class="form-group">
+            <label for="select-orden-ingreso">PO</label>
+            <select id="select-orden-ingreso" required>
+              <option value="">Selecciona una PO...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="ingreso-descripcion">Descripción del producto (opcional)</label>
+            <input type="text" id="ingreso-descripcion" placeholder="Ej: Perno Hexagonal 1/2">
+          </div>
+          <div class="form-group">
+            <label for="ingreso-pieza-distribuidor">Número de pieza del distribuidor</label>
+            <input type="text" id="ingreso-pieza-distribuidor" placeholder="Código que entrega el proveedor">
+          </div>
+          <div class="form-group">
+            <label>Identificador generado (código QR)</label>
+            <div class="id-display" id="id-generado">
+              <div id="qrcode-container" class="qrcode-container empty" aria-hidden="true"></div>
+              <span id="id-generado-texto" class="id-generado-texto">—</span>
+              <span id="id-pieza-distribuidor" class="id-pieza-distribuidor hidden"></span>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-regenerar-id">Regenerar</button>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="btn-imprimir-etiqueta">Imprimir etiqueta (QR)</button>
+            <button type="submit" class="btn btn-primary">Registrar ingreso</button>
+          </div>
+        </form>
+        <p class="help-text">El producto quedará vinculado a la PO antes de entrar a estantería.</p>
+      </section>
+
+      <!-- ========== SECCIÓN PICKING ========== -->
+      <section id="picking" class="section">
+        <header class="section-header">
+          <h1>Búsqueda y Escaneo</h1>
+        </header>
+        <div class="picking-select-orden">
+          <label for="select-orden-picking">PO a preparar</label>
+          <select id="select-orden-picking">
+            <option value="">Elige una PO...</option>
+          </select>
+        </div>
+        <div id="picking-content" class="picking-content hidden">
+          <div class="guia-visual" id="guia-visual">
+            <p class="guia-titulo">Siguiente ítem</p>
+            <p class="guia-descripcion" id="guia-descripcion">—</p>
+            <p class="guia-ubicacion" id="guia-ubicacion">—</p>
+          </div>
+          <div class="scanner-area">
+            <p class="picking-leyenda">Escanear el código QR de la etiqueta:</p>
+            <div class="picking-lector-wrap">
+              <label for="input-codigo-barras" class="sr-only">Código (lector o cámara)</label>
+              <input type="text" id="input-codigo-barras" class="input-codigo-barras" placeholder="Pase el lector o escanee con cámara" autocomplete="off" enterkeyhint="done">
+            </div>
+            <button type="button" class="btn btn-primary btn-block" id="btn-abrir-camara">Escanear con cámara</button>
+            <div id="scanner-container" class="scanner-container hidden">
+              <video id="scanner-video" playsinline muted></video>
+              <canvas id="scanner-canvas" class="scanner-canvas" hidden></canvas>
+              <div class="scanner-overlay"></div>
+              <button type="button" class="btn btn-danger btn-close-scanner" id="btn-cerrar-camara">Cerrar cámara</button>
+            </div>
+          </div>
+          <div class="resultado-scan" id="resultado-scan"></div>
+          <p class="picking-ayuda">Toca un ítem para marcarlo como recogido sin escanear.</p>
+          <ul class="lista-picking" id="lista-picking">
+            <!-- Items a escanear -->
+          </ul>
+          <div class="orden-completada-banner hidden" id="orden-completada-banner">
+            <p>✅ PO completada</p>
+            <p class="sub">Lista para despacho</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Modal: Nueva PO -->
+    <div id="modal-nueva-orden" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="modal-content">
+        <h2>Nueva PO</h2>
+        <form id="form-nueva-orden">
+          <div class="form-group">
+            <label for="nueva-orden-nombre">Número de PO</label>
+            <input type="text" id="nueva-orden-nombre" placeholder="Ej: 2024-001 o PO-123" required>
+          </div>
+          <p class="help-text">Los ítems se agregan al imprimir cada etiqueta en Nuevo ingreso.</p>
+          <button type="submit" class="btn btn-primary btn-block">Crear PO</button>
+        </form>
+        <button type="button" class="modal-close" id="modal-nueva-orden-cerrar" aria-label="Cerrar">×</button>
+      </div>
+    </div>
+
+    <!-- Toast / mensaje flotante -->
+    <div id="toast" class="toast hidden" role="alert"></div>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/ingreso.js"></script>
+  <script src="js/ordenes.js"></script>
+  <script src="js/picking.js"></script>
+</body>
+</html>
